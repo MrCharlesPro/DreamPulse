@@ -1,0 +1,32 @@
+# Repo DreamPulse (app Flutter). Copiar a: .github/workflows/ci.yml
+# En cada push y pull request: analiza y ejecuta las pruebas (AUT-07 y AUT-08).
+name: CI DreamPulse (Flutter)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - name: Pruebas
+        if: ${{ hashFiles('test/**/*.dart') != '' }}
+        run: flutter test --coverage
+      - name: Guardar cobertura
+        if: ${{ hashFiles('test/**/*.dart') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/lcov.info

@@ -11,6 +11,11 @@ class RegistroSueno {
     required this.origen,
     this.notas = '',
     this.etiquetas = const [],
+    this.remoteId,
+    this.synced = false,
+    this.ownerId,
+    this.updatedAt,
+    this.avgHeartRate,
   });
 
   final String id;
@@ -20,11 +25,47 @@ class RegistroSueno {
   final OrigenRegistro origen;
   final String notas;
   final List<EtiquetaSueno> etiquetas;
+  final String? remoteId;
+  final bool synced;
+  final String? ownerId;
+  final DateTime? updatedAt;
+  final int? avgHeartRate;
 
   Duration get duracion => fin.difference(inicio);
-  DateTime get fecha => DateTime(inicio.year, inicio.month, inicio.day);
+  DateTime get fecha => DateTime(fin.year, fin.month, fin.day);
 
-  Map<String, Object> toMap() => {
+  RegistroSueno copyWith({
+    String? remoteId,
+    bool? synced,
+    String? ownerId,
+    DateTime? updatedAt,
+    int? avgHeartRate,
+  }) => RegistroSueno(
+    id: id,
+    inicio: inicio,
+    fin: fin,
+    calidad: calidad,
+    origen: origen,
+    notas: notas,
+    etiquetas: etiquetas,
+    remoteId: remoteId ?? this.remoteId,
+    synced: synced ?? this.synced,
+    ownerId: ownerId ?? this.ownerId,
+    updatedAt: updatedAt ?? this.updatedAt,
+    avgHeartRate: avgHeartRate ?? this.avgHeartRate,
+  );
+
+  void validar() {
+    if (calidad < 1 || calidad > 5) {
+      throw ArgumentError.value(
+        calidad,
+        'calidad',
+        'La calidad debe estar entre 1 y 5.',
+      );
+    }
+  }
+
+  Map<String, Object?> toMap() => {
     'id': id,
     'inicio': inicio.toIso8601String(),
     'fin': fin.toIso8601String(),
@@ -32,6 +73,11 @@ class RegistroSueno {
     'origen': origen.name,
     'notas': notas,
     'etiquetas': etiquetas.map((etiqueta) => etiqueta.name).toList(),
+    'remoteId': remoteId,
+    'synced': synced,
+    'ownerId': ownerId,
+    'updatedAt': updatedAt?.toIso8601String(),
+    'avgHeartRate': avgHeartRate,
   };
 
   factory RegistroSueno.fromMap(Map<dynamic, dynamic> map) => RegistroSueno(
@@ -49,5 +95,12 @@ class RegistroSueno {
         .map(EtiquetaSueno.desdeNombre)
         .whereType<EtiquetaSueno>()
         .toList(),
+    remoteId: map['remoteId'] as String?,
+    synced: map['synced'] as bool? ?? false,
+    ownerId: map['ownerId'] as String?,
+    updatedAt: map['updatedAt'] is String
+        ? DateTime.tryParse(map['updatedAt'] as String)
+        : null,
+    avgHeartRate: (map['avgHeartRate'] as num?)?.toInt(),
   );
 }

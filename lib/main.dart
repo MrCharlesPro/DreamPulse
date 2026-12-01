@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'core/supabase_config.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -14,8 +16,14 @@ Future<void> main() async {
     Hive.openBox<Map<dynamic, dynamic>>('registros'),
     Hive.openBox<Map<dynamic, dynamic>>('perfil'),
     Hive.openBox<Map<dynamic, dynamic>>('ajustes'),
+    Hive.openBox<Map<dynamic, dynamic>>('lecturasWearable'),
+    Hive.openBox<Map<dynamic, dynamic>>('borradosPendientes'),
     Hive.openBox<bool>('sesion'),
   ]);
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
   final notificaciones = NotificationService(FlutterLocalNotificationsPlugin());
   try {
     await notificaciones.inicializar();

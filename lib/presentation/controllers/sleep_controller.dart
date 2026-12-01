@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:uuid/uuid.dart';
@@ -5,11 +7,13 @@ import 'package:uuid/uuid.dart';
 import '../../domain/entities/registro_sueno.dart';
 import '../../domain/repositories/sleep_repository.dart';
 import '../../domain/entities/etiqueta_sueno.dart';
+import '../../services/sync_service.dart';
 
 class SleepController extends ChangeNotifier {
-  SleepController(this._repository, [this._ajustes]);
+  SleepController(this._repository, [this._ajustes, this._syncService]);
   final SleepRepository _repository;
   final Box<Map<dynamic, dynamic>>? _ajustes;
+  final SyncService? _syncService;
   List<RegistroSueno> _registros = [];
   bool _cargando = true;
   String? _error;
@@ -41,6 +45,7 @@ class SleepController extends ChangeNotifier {
     try {
       await _repository.guardar(registro);
       await cargar();
+      unawaited(_syncService?.syncAll());
     } catch (error) {
       _error = 'No se pudo guardar el registro: $error';
       notifyListeners();
@@ -49,7 +54,11 @@ class SleepController extends ChangeNotifier {
   }
 
   Future<void> eliminar(String id) async {
-    await _repository.eliminar(id);
+    if (_syncService != null) {
+      await _syncService.eliminarRegistro(id);
+    } else {
+      await _repository.eliminar(id);
+    }
     await cargar();
   }
 
@@ -76,13 +85,17 @@ class SleepController extends ChangeNotifier {
     if (duracion <= Duration.zero || duracion > const Duration(hours: 18)) {
       throw StateError('La duración del registro rápido no es válida.');
     }
+    final promedio = await _syncService?.averageHeartRateSince(inicio);
     final registro = RegistroSueno(
       id: datos?['id'] as String? ?? const Uuid().v4(),
       inicio: inicio,
       fin: fin,
       calidad: 4,
-      origen: OrigenRegistro.manual,
+      origen: promedio == null
+          ? OrigenRegistro.manual
+          : OrigenRegistro.automatico,
       etiquetas: const <EtiquetaSueno>[],
+      avgHeartRate: promedio,
     );
     await guardar(registro);
     await _ajustes?.delete('suenoEnCurso');

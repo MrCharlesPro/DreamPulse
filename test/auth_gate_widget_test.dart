@@ -73,7 +73,10 @@ void main() {
       ),
     );
     expect(find.byType(LoginScreen), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextField, 'Usuario'), 'demo');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Correo electrónico'),
+      'demo',
+    );
     await tester.enterText(
       find.byWidgetPredicate(
         (widget) =>
@@ -85,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Acceso concedido'), findsOneWidget);
+    expect(find.text('Sesión iniciada'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

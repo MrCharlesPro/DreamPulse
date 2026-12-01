@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../services/sync_service.dart';
 import '../../domain/entities/usuario.dart';
 import '../controllers/profile_controller.dart';
 import '../controllers/settings_controller.dart';
@@ -22,6 +23,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _edad = TextEditingController();
   double _meta = 8;
   TimeOfDay _horaIdeal = const TimeOfDay(hour: 22, minute: 30);
+  TimeOfDay _horaDespertar = const TimeOfDay(hour: 6, minute: 30);
   bool _inicializado = false;
 
   @override
@@ -38,6 +40,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         hour: int.parse(partes[0]),
         minute: int.parse(partes[1]),
       );
+      final partesDespertar = usuario.horaDespertar.split(':');
+      _horaDespertar = TimeOfDay(
+        hour: int.parse(partesDespertar[0]),
+        minute: int.parse(partesDespertar[1]),
+      );
       _inicializado = true;
     }
   }
@@ -53,6 +60,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final controller = context.watch<ProfileController>();
     final settings = context.watch<SettingsController>();
+    final sync = context.watch<SyncService>();
+    final auth = context.watch<AuthController>();
     if (controller.cargando) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -66,6 +75,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 8),
         const Text('Personaliza tus objetivos de descanso.'),
         const SizedBox(height: 24),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Cuenta', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 6),
+                Text(auth.correo ?? 'Cuenta DreamPulse'),
+                const SizedBox(height: 8),
+                Text(
+                  sync.syncing
+                      ? 'Sincronizando…'
+                      : sync.pendingCount > 0
+                      ? '${sync.pendingCount} pendientes'
+                      : sync.lastSyncedAt == null
+                      ? 'Aún no se ha sincronizado'
+                      : 'Sincronizado hace ${DateTime.now().difference(sync.lastSyncedAt!).inMinutes} min',
+                ),
+                if (sync.lastError != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    sync.lastError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: sync.syncing
+                      ? null
+                      : () async {
+                          await sync.syncAll();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                sync.lastError ?? 'Sincronización completada.',
+                              ),
+                            ),
+                          );
+                        },
+                  icon: const Icon(Icons.sync),
+                  label: const Text('Sincronizar ahora'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         TextField(
           controller: _nombre,
           decoration: const InputDecoration(
@@ -125,6 +185,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
             },
           ),
         ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(
+              Icons.wb_sunny_outlined,
+              color: AppConstants.ambar,
+            ),
+            title: const Text('Hora ideal de despertar'),
+            subtitle: Text(_horaDespertar.format(context)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final seleccion = await showTimePicker(
+                context: context,
+                initialTime: _horaDespertar,
+              );
+              if (seleccion != null) setState(() => _horaDespertar = seleccion);
+            },
+          ),
+        ),
         const SizedBox(height: 22),
         FilledButton(
           onPressed: () async {
@@ -146,10 +225,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               metaHoras: _meta,
               horaIdeal:
                   '${_horaIdeal.hour.toString().padLeft(2, '0')}:${_horaIdeal.minute.toString().padLeft(2, '0')}',
+              horaDespertar:
+                  '${_horaDespertar.hour.toString().padLeft(2, '0')}:${_horaDespertar.minute.toString().padLeft(2, '0')}',
             );
             final profileController = context.read<ProfileController>();
             final settingsController = context.read<SettingsController>();
+            final syncService = context.read<SyncService>();
             await profileController.guardar(perfilActualizado);
+            await syncService.guardarPerfil(perfilActualizado);
             if (!context.mounted) return;
             if (settingsController.recordatorioActivo) {
               await settingsController.cambiarRecordatorio(
@@ -158,9 +241,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               );
             }
             if (!context.mounted) return;
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('Perfil actualizado')));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  syncService.lastError == null
+                      ? 'Perfil actualizado'
+                      : 'Perfil guardado localmente; se sincronizará cuando vuelva la conexión.',
+                ),
+              ),
+            );
           },
           child: const Text('Guardar perfil'),
         ),

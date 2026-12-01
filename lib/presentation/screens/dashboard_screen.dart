@@ -12,6 +12,7 @@ import '../../domain/services/sleep_score_service.dart';
 import '../../domain/services/recomendaciones_service.dart';
 import '../../presentation/controllers/profile_controller.dart';
 import '../../presentation/controllers/sleep_controller.dart';
+import '../../services/sync_service.dart';
 import 'devices_screen.dart';
 import 'statistics_screen.dart';
 
@@ -22,6 +23,7 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = context.watch<SleepController>();
     final usuario = context.watch<ProfileController>().usuario;
+    final sync = context.watch<SyncService?>();
     if (controller.cargando) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -47,7 +49,10 @@ class DashboardScreen extends StatelessWidget {
               )
               .total;
     return RefreshIndicator(
-      onRefresh: controller.cargar,
+      onRefresh: () async {
+        await sync?.syncAll();
+        await controller.cargar();
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         children: [
@@ -71,6 +76,26 @@ class DashboardScreen extends StatelessWidget {
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],
+                ),
+              ),
+              Tooltip(
+                message: sync?.syncing == true
+                    ? 'Sincronizando'
+                    : (sync?.pendingCount ?? 0) > 0
+                    ? '${sync?.pendingCount ?? 0} cambios pendientes'
+                    : 'Sincronizado',
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Icon(
+                    sync?.syncing == true
+                        ? Icons.sync
+                        : (sync?.pendingCount ?? 0) > 0
+                        ? Icons.cloud_upload_outlined
+                        : Icons.cloud_done_outlined,
+                    color: (sync?.pendingCount ?? 0) > 0
+                        ? AppConstants.ambar
+                        : AppConstants.textoSecundario,
+                  ),
                 ),
               ),
               Semantics(

@@ -17,27 +17,38 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _usuario = TextEditingController();
   final _contrasena = TextEditingController();
+  final _nombre = TextEditingController();
   bool _mostrarContrasena = false;
+  bool _registrando = false;
 
   @override
   void dispose() {
     _usuario.dispose();
     _contrasena.dispose();
+    _nombre.dispose();
     super.dispose();
   }
 
   Future<void> _iniciarSesion() async {
     final controlador = context.read<AuthController>();
-    final concedido = await controlador.iniciarSesion(
-      usuario: _usuario.text,
-      contrasena: _contrasena.text,
-    );
+    final concedido = _registrando
+        ? await controlador.registrar(
+            nombre: _nombre.text,
+            correo: _usuario.text,
+            contrasena: _contrasena.text,
+          )
+        : await controlador.iniciarSesion(
+            usuario: _usuario.text,
+            contrasena: _contrasena.text,
+          );
     _contrasena.clear();
     if (!mounted) return;
     if (concedido) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Acceso concedido')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_registrando ? 'Cuenta creada' : 'Sesión iniciada'),
+        ),
+      );
     }
   }
 
@@ -70,29 +81,42 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Inicia sesión para continuar',
+                    _registrando
+                        ? 'Crea tu cuenta de DreamPulse'
+                        : 'Inicia sesión para continuar',
                     textAlign: TextAlign.center,
                     style: tema.textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 28),
+                  if (_registrando) ...[
+                    TextField(
+                      controller: _nombre,
+                      enabled: !controlador.procesando,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Nombre',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   TextField(
                     controller: _usuario,
                     enabled:
                         !controlador.procesando &&
                         controlador.segundosBloqueo == 0,
-                    keyboardType: TextInputType.text,
+                    keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.username],
+                    autofillHints: const [AutofillHints.email],
                     inputFormatters: [
                       FilteringTextInputFormatter.singleLineFormatter,
-                      LengthLimitingTextInputFormatter(
-                        LoginValidator.longitudMaximaUsuario,
-                      ),
+                      LengthLimitingTextInputFormatter(254),
                     ],
-                    maxLength: LoginValidator.longitudMaximaUsuario,
+                    maxLength: 254,
                     decoration: const InputDecoration(
-                      labelText: 'Usuario',
-                      prefixIcon: Icon(Icons.person_outline),
+                      labelText: 'Correo electrónico',
+                      prefixIcon: Icon(Icons.email_outlined),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -160,7 +184,22 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.login),
-                    label: const Text('Iniciar sesión'),
+                    label: Text(
+                      _registrando ? 'Crear cuenta' : 'Iniciar sesión',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: controlador.procesando
+                        ? null
+                        : () => setState(() {
+                            _registrando = !_registrando;
+                            controlador.limpiarError();
+                          }),
+                    child: Text(
+                      _registrando
+                          ? '¿Ya tienes cuenta? Inicia sesión'
+                          : '¿No tienes cuenta? Regístrate',
+                    ),
                   ),
                 ],
               ),

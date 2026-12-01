@@ -62,7 +62,12 @@ void main() {
 
     final cargados = await repo.obtenerTodos();
     expect(cargados, hasLength(1));
-    expect(cargados.single.toMap(), origen.toMap());
+    final actual = Map<String, Object?>.from(cargados.single.toMap())
+      ..remove('updatedAt');
+    final esperado = Map<String, Object?>.from(origen.toMap())
+      ..remove('updatedAt');
+    expect(actual, esperado);
+    expect(cargados.single.updatedAt, isNotNull);
   });
 
   test(

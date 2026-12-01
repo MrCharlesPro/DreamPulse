@@ -1,6 +1,6 @@
 # DreamPulse
 
-Aplicación Android Flutter para registrar noches de sueño, revisar tendencias y mantener una rutina de descanso. Los registros y ajustes se guardan localmente con Hive; no se requiere cuenta ni conexión a internet para usar las funciones principales.
+Aplicación Flutter para registrar noches de sueño, revisar tendencias y mantener una rutina de descanso. Hive conserva los datos localmente para permitir el uso sin conexión; con una cuenta, DreamPulse sincroniza registros y perfil con Supabase.
 
 ## Arquitectura
 
@@ -31,19 +31,33 @@ services (BLE, simulación de wearable, sincronización y avisos locales)
 - Exportación compartible del historial a CSV/PDF, además de respaldo y restauración JSON local.
 - Consejos de higiene del sueño y recordatorio diario configurable.
 - Wearable simulado para demostración sin reloj. El modo Bluetooth busca y conecta dispositivos BLE cercanos.
+- Sincronización offline-first con Supabase: autenticación por correo, registros, perfil, lecturas del wearable y actualizaciones en tiempo real.
+
+## Conexión con Supabase
+
+1. En el proyecto Supabase compartido, ejecuta el contenido de `docs/schema.sql` en **SQL Editor** antes de iniciar la app. El esquema configura las tablas, RLS, triggers y publicación realtime; la app no modifica ese esquema.
+2. Revisa `lib/core/supabase_config.dart` y configura la URL del proyecto y su **publishable key** (también llamada anon key). La URL y la clave publicable incluidas son las del proyecto DreamPulse:
+
+   ```dart
+   static const url = 'https://wrokqyzsfvjayknnszzv.supabase.co';
+   static const publishableKey = 'sb_publishable_6AmJzNijGAEQdRnbjxivTw_w-ojPy8r';
+   ```
+
+3. Ejecuta `flutter pub get` y luego `flutter run`. Crea una cuenta o inicia sesión con el mismo correo y contraseña de la web. Supabase conserva la sesión; los cambios locales pendientes se envían al recuperar la conexión.
+4. Nunca incluyas una `service_role` key en la app. La protección de datos depende de RLS y de las políticas de usuario del esquema.
+
+Hive permanece como almacenamiento local. Los registros se aíslan por usuario, y las altas/bajas pendientes se procesan al sincronizar. La pantalla Perfil muestra el estado, los pendientes y el botón **Sincronizar ahora**.
 
 ## Seguridad
 
-- DreamPulse solicita usuario y contraseña antes de mostrar el Dashboard. La validación de campos reside en `LoginValidator` y la pantalla muestra mensajes genéricos, sin indicar cuál credencial falló.
-- Las entradas se limitan en la UI y nuevamente en la lógica (usuario: 30 caracteres; contraseña: 8–64). La contraseña se oculta inicialmente y puede mostrarse de forma explícita.
-- El acceso de demostración calcula SHA-256 sobre la contraseña ingresada junto con una sal y compara el digest; no conserva la contraseña en Hive. El único dato de sesión persistido es un booleano en la caja `sesion`.
-- Cinco intentos no válidos activan un bloqueo local de 30 segundos. La app no imprime usuario, contraseña ni datos del formulario en consola/Logcat.
-- **Alcance importante:** el acceso y las credenciales de esta app offline son para demostración académica, no sustituyen autenticación de servidor ni almacenamiento de credenciales de producción. Un hash estático incluido en una aplicación cliente puede inspeccionarse mediante ingeniería inversa; no se deben usar credenciales reales.
+- La autenticación de cuentas se realiza con Supabase Auth y la sesión persistente del SDK; las contraseñas no se escriben en Hive.
+- La contraseña se oculta inicialmente y debe tener al menos 6 caracteres. Los errores comunes de autenticación y conexión se presentan en español.
+- La clave incluida es únicamente la publicable. Nunca agregues una `service_role` key al cliente móvil; usa políticas RLS para el aislamiento.
 
 ## Requisitos y ejecución
 
 - Flutter/Dart compatibles con `environment.sdk: ^3.12.2`.
-- Android con permisos Bluetooth y notificaciones; la primera compilación necesita resolver dependencias Gradle.
+- Android con permisos de Internet, Bluetooth y notificaciones; la primera compilación necesita resolver dependencias Gradle.
 
 ```powershell
 flutter pub get
@@ -56,11 +70,25 @@ La app carga `assets/mock_sleep.json` una única vez en el almacenamiento inicia
 
 ```powershell
 flutter analyze
-flutter test
+flutter test test/unit
+flutter test test/integration
+flutter test integration_test -d <dispositivo>
 flutter build apk --release
 ```
 
+Las pruebas siguen la pirámide para el registro de sueño: unitarias sin Hive/UI, integración con Hive real en un directorio temporal y E2E de la app en un emulador o dispositivo. Para ejecutar la E2E se necesita un dispositivo Android conectado o un emulador iniciado.
+
 APK generado en `build/app/outputs/flutter-apk/app-release.apk`.
+
+### PWA y GitHub Pages
+
+Hive utiliza `hive_flutter` con `Hive.initFlutter()`, que guarda datos web en IndexedDB. Para compilar la PWA de este repositorio:
+
+```powershell
+flutter build web --release --base-href /DreamPulse/
+```
+
+Publica el contenido de `build/web` con GitHub Pages (por ejemplo, mediante GitHub Actions que suba ese directorio como Pages artifact). En el repositorio, abre **Settings → Pages**, selecciona el despliegue con GitHub Actions y confirma el dominio. GitHub Pages sirve el sitio con HTTPS; activa **Enforce HTTPS** cuando aparezca esa opción. Si usas un repositorio con otro nombre, cambia `/DreamPulse/` por `/<nombre-del-repositorio>/` en `--base-href`.
 
 ## Decisiones y limitaciones
 

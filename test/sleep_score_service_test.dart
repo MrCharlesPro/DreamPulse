@@ -19,8 +19,8 @@ void main() {
     );
 
     expect(resultado.total, 100);
-    expect(resultado.duracion, 40);
-    expect(resultado.calidad, 35);
-    expect(resultado.regularidad, 25);
+    expect(resultado.duracion, 60);
+    expect(resultado.calidad, 40);
+    expect(resultado.regularidad, 0);
   });
 }

@@ -6,11 +6,17 @@ import '../datasources/hive_sleep_data_source.dart';
 import '../datasources/mock_sleep_data_source.dart';
 
 class HiveSleepRepository implements SleepRepository {
-  HiveSleepRepository(this._source, this._mockSource, this._settings);
+  HiveSleepRepository(
+    this._source,
+    this._mockSource,
+    this._settings, {
+    this.userIdProvider,
+  });
 
   final HiveSleepDataSource _source;
   final MockSleepDataSource _mockSource;
   final Box<Map<dynamic, dynamic>> _settings;
+  final String? Function()? userIdProvider;
   bool _inicializado = false;
 
   Future<void> inicializar() async {
@@ -33,8 +39,14 @@ class HiveSleepRepository implements SleepRepository {
 
   @override
   Future<void> guardar(RegistroSueno registro) async {
+    registro.validar();
     await inicializar();
-    await _source.guardar(registro);
+    await _source.guardar(
+      registro.copyWith(
+        ownerId: userIdProvider?.call() ?? registro.ownerId,
+        updatedAt: registro.updatedAt ?? DateTime.now(),
+      ),
+    );
   }
 
   @override

@@ -90,6 +90,10 @@ class _RecordScreenState extends State<RecordScreen> {
           origen: widget.registro?.origen ?? OrigenRegistro.manual,
           notas: _notas.text.trim(),
           etiquetas: _etiquetas.toList(),
+          remoteId: widget.registro?.remoteId,
+          ownerId: widget.registro?.ownerId,
+          updatedAt: widget.registro?.updatedAt,
+          avgHeartRate: widget.registro?.avgHeartRate,
         ),
       );
       if (!mounted) return;

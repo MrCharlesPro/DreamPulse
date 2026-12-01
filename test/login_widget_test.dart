@@ -38,7 +38,7 @@ void main() {
     );
     expect(campoContrasena.obscureText, isTrue);
     expect(campoContrasena.maxLength, 64);
-    expect(find.text('Usuario'), findsOneWidget);
+    expect(find.text('Correo electrónico'), findsOneWidget);
 
     await tester.tap(find.text('Iniciar sesión'));
     await tester.pumpAndSettle();
