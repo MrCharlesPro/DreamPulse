@@ -13,16 +13,8 @@ class EstadisticasService {
     DateTime? fechaReferencia,
   }) {
     final ahora = fechaReferencia ?? DateTime.now();
-    final limite = DateTime(
-      ahora.year,
-      ahora.month,
-      ahora.day,
-    ).subtract(Duration(days: dias - 1));
-    final finDia = DateTime(
-      ahora.year,
-      ahora.month,
-      ahora.day,
-    ).add(const Duration(days: 1));
+    final limite = DateTime(ahora.year, ahora.month, ahora.day - (dias - 1));
+    final finDia = DateTime(ahora.year, ahora.month, ahora.day + 1);
     final seleccion =
         registros
             .where(

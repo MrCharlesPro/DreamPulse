@@ -10,8 +10,10 @@ import '../../domain/entities/registro_sueno.dart';
 import '../controllers/sleep_controller.dart';
 
 class RecordScreen extends StatefulWidget {
-  const RecordScreen({super.key, this.registro});
+  const RecordScreen({super.key, this.registro, this.clock = DateTime.now});
+
   final RegistroSueno? registro;
+  final DateTime Function() clock;
 
   @override
   State<RecordScreen> createState() => _RecordScreenState();
@@ -28,14 +30,10 @@ class _RecordScreenState extends State<RecordScreen> {
   @override
   void initState() {
     super.initState();
-    final ahora = DateTime.now();
+    final ahora = widget.clock();
     _inicio =
         widget.registro?.inicio ??
-        DateTime(
-          ahora.year,
-          ahora.month,
-          ahora.day,
-        ).subtract(const Duration(days: 1)).add(const Duration(hours: 23));
+        DateTime(ahora.year, ahora.month, ahora.day - 1, 23);
     _fin = widget.registro?.fin ?? _inicio.add(const Duration(hours: 8));
     _calidad = (widget.registro?.calidad ?? 4).toDouble();
     _notas = TextEditingController(text: widget.registro?.notas ?? '');
@@ -53,7 +51,7 @@ class _RecordScreenState extends State<RecordScreen> {
       context: context,
       initialDate: valor,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      lastDate: widget.clock().add(const Duration(days: 1)),
       helpText: 'Selecciona el día',
     );
     if (!mounted || dia == null) return null;

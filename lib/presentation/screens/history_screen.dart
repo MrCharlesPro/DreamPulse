@@ -10,7 +10,9 @@ import '../controllers/sleep_controller.dart';
 import 'record_screen.dart';
 
 class HistoryScreen extends StatelessWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({super.key, this.clock = DateTime.now});
+
+  final DateTime Function() clock;
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +124,7 @@ class HistoryScreen extends StatelessWidget {
                       final rango = await showDateRangePicker(
                         context: context,
                         firstDate: DateTime(2020),
-                        lastDate: DateTime.now().add(const Duration(days: 1)),
+                        lastDate: clock().add(const Duration(days: 1)),
                       );
                       if (context.mounted) filtros.seleccionarRango(rango);
                     },

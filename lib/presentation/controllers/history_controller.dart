@@ -3,15 +3,17 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/registro_sueno.dart';
 
 class HistoryController extends ChangeNotifier {
+  HistoryController({DateTime Function()? clock}) {
+    final ahora = (clock ?? DateTime.now)();
+    _mesSeleccionado = DateTime(ahora.year, ahora.month);
+  }
+
   DateTime? _desde;
   DateTime? _hasta;
   OrigenRegistro? _origen;
   bool _masRecientePrimero = true;
   String _busqueda = '';
-  DateTime _mesSeleccionado = DateTime(
-    DateTime.now().year,
-    DateTime.now().month,
-  );
+  late DateTime _mesSeleccionado;
 
   DateTime? get desde => _desde;
   DateTime? get hasta => _hasta;

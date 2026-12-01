@@ -17,7 +17,9 @@ import 'devices_screen.dart';
 import 'statistics_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, this.clock = DateTime.now});
+
+  final DateTime Function() clock;
 
   @override
   Widget build(BuildContext context) {
@@ -184,9 +186,13 @@ class DashboardScreen extends StatelessWidget {
               meta: usuario.metaHoras,
             ),
             const SizedBox(height: 18),
-            _GraficaSemanal(registros: registros),
+            _GraficaSemanal(registros: registros, clock: clock),
             const SizedBox(height: 18),
-            _Resumen(registros: registros, meta: usuario.metaHoras),
+            _Resumen(
+              registros: registros,
+              meta: usuario.metaHoras,
+              clock: clock,
+            ),
             const SizedBox(height: 18),
             ...const RecomendacionesService()
                 .generar(registros: registros, metaHoras: usuario.metaHoras)
@@ -387,18 +393,16 @@ class _SleepScoreCard extends StatelessWidget {
 }
 
 class _GraficaSemanal extends StatelessWidget {
-  const _GraficaSemanal({required this.registros});
+  const _GraficaSemanal({required this.registros, required this.clock});
+
   final List<RegistroSueno> registros;
+  final DateTime Function() clock;
 
   @override
   Widget build(BuildContext context) {
-    final ahora = DateTime.now();
+    final ahora = clock();
     final datos = List.generate(7, (indice) {
-      final dia = DateTime(
-        ahora.year,
-        ahora.month,
-        ahora.day,
-      ).subtract(Duration(days: 6 - indice));
+      final dia = DateTime(ahora.year, ahora.month, ahora.day - (6 - indice));
       final registro = registros
           .where(
             (item) =>
@@ -473,18 +477,20 @@ class _GraficaSemanal extends StatelessWidget {
 }
 
 class _Resumen extends StatelessWidget {
-  const _Resumen({required this.registros, required this.meta});
+  const _Resumen({
+    required this.registros,
+    required this.meta,
+    required this.clock,
+  });
+
   final List<RegistroSueno> registros;
   final double meta;
+  final DateTime Function() clock;
 
   @override
   Widget build(BuildContext context) {
-    final ahora = DateTime.now();
-    final inicioDia = DateTime(
-      ahora.year,
-      ahora.month,
-      ahora.day,
-    ).subtract(const Duration(days: 6));
+    final ahora = clock();
+    final inicioDia = DateTime(ahora.year, ahora.month, ahora.day - 6);
     final semana = registros
         .where((registro) => !registro.inicio.isBefore(inicioDia))
         .toList();

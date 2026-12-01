@@ -6,7 +6,9 @@ import 'profile_screen.dart';
 import 'record_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.clock = DateTime.now});
+
+  final DateTime Function() clock;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -14,12 +16,18 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _indice = 0;
-  final _pantallas = const [
-    DashboardScreen(),
-    RecordScreen(),
-    HistoryScreen(),
-    ProfileScreen(),
-  ];
+  late final List<Widget> _pantallas;
+
+  @override
+  void initState() {
+    super.initState();
+    _pantallas = [
+      DashboardScreen(clock: widget.clock),
+      RecordScreen(clock: widget.clock),
+      HistoryScreen(clock: widget.clock),
+      const ProfileScreen(),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(

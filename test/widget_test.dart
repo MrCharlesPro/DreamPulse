@@ -51,9 +51,11 @@ class PerfilMemoria implements ProfileRepository {
   Future<void> guardar(Usuario usuario) async => this.usuario = usuario;
 }
 
+DateTime relojFijo() => DateTime(2026, 6, 15, 12);
+
 RegistroSueno registroEjemplo({String id = 'ejemplo'}) {
-  final ahora = DateTime.now();
-  final inicio = DateTime(ahora.year, ahora.month, ahora.day, 23);
+  final ahora = relojFijo();
+  final inicio = DateTime(ahora.year, ahora.month, ahora.day - 1, 23);
   return RegistroSueno(
     id: id,
     inicio: inicio,
@@ -79,7 +81,9 @@ Widget envolver(Widget pantalla, {List<RegistroSueno>? inicial}) {
     providers: [
       ChangeNotifierProvider.value(value: sleep),
       ChangeNotifierProvider.value(value: profile),
-      ChangeNotifierProvider(create: (_) => HistoryController()),
+      ChangeNotifierProvider(
+        create: (_) => HistoryController(clock: relojFijo),
+      ),
       ChangeNotifierProvider(create: (_) => crearStats()),
     ],
     child: MaterialApp(
@@ -92,7 +96,7 @@ Widget envolver(Widget pantalla, {List<RegistroSueno>? inicial}) {
 void main() {
   testWidgets('Dashboard muestra la duración y la meta', (tester) async {
     await tester.pumpWidget(
-      envolver(const DashboardScreen(), inicial: [registroEjemplo()]),
+      envolver(DashboardScreen(clock: relojFijo), inicial: [registroEjemplo()]),
     );
     await tester.pumpAndSettle();
     expect(find.text('Sueño de anoche'), findsOneWidget);
@@ -103,7 +107,7 @@ void main() {
   testWidgets('Registrar muestra formulario y duración en vivo', (
     tester,
   ) async {
-    await tester.pumpWidget(envolver(const RecordScreen()));
+    await tester.pumpWidget(envolver(RecordScreen(clock: relojFijo)));
     await tester.pumpAndSettle();
     expect(find.text('Registra tu sueño'), findsOneWidget);
     expect(find.text('8h 00m'), findsWidgets);
@@ -117,7 +121,7 @@ void main() {
 
   testWidgets('Historial muestra el registro guardado', (tester) async {
     await tester.pumpWidget(
-      envolver(const HistoryScreen(), inicial: [registroEjemplo()]),
+      envolver(HistoryScreen(clock: relojFijo), inicial: [registroEjemplo()]),
     );
     await tester.pumpAndSettle();
     expect(find.text('Tu historial'), findsOneWidget);
@@ -129,7 +133,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      envolver(const HistoryScreen(), inicial: [registroEjemplo()]),
+      envolver(HistoryScreen(clock: relojFijo), inicial: [registroEjemplo()]),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('23:00 → 07:00'));
@@ -153,10 +157,15 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: sleep),
           ChangeNotifierProvider.value(value: profile),
-          ChangeNotifierProvider(create: (_) => HistoryController()),
+          ChangeNotifierProvider(
+            create: (_) => HistoryController(clock: relojFijo),
+          ),
           ChangeNotifierProvider(create: (_) => crearStats()),
         ],
-        child: MaterialApp(theme: AppTheme.oscuro(), home: const HomeScreen()),
+        child: MaterialApp(
+          theme: AppTheme.oscuro(),
+          home: HomeScreen(clock: relojFijo),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -171,6 +180,8 @@ void main() {
     await tester.tap(find.text('Guardar registro'));
     await tester.pumpAndSettle();
     expect(repositorio.valores, hasLength(1));
+    expect(repositorio.valores.single.inicio, DateTime(2026, 6, 14, 23));
+    expect(repositorio.valores.single.fin, DateTime(2026, 6, 15, 7));
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     expect(find.text('Manual'), findsWidgets);
